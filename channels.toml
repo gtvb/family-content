@@ -19,3 +19,13 @@ include = ["Homilia Diária"]
 name = "Padre Emerson Anizi"
 url = "https://www.youtube.com/@PadreEmersonAnizi"
 include = ["Palavra do Dia"]
+
+[[channels]]
+name = "Raphael Tonon"
+url = "https://www.youtube.com/@RaphaelTonon"
+include = ["Meditações diárias"]
+
+[[channels]]
+name = "Meses com Maria"
+url = "https://www.youtube.com/@santuarioeucaristicocianorte"
+include = ["Nove Meses Com Maria"]
