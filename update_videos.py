@@ -65,14 +65,14 @@ def main():
             xml = fetch(f"https://www.youtube.com/feeds/videos.xml?channel_id={cid}")
             feed = ET.fromstring(xml)
             includes = [normalize(term) for term in channel.get("include", []) if normalize(term)]
-            today_entries = []
+            recent_entries = []
             for entry in feed.findall("atom:entry", NS):
                 published = entry.findtext("atom:published", namespaces=NS)
                 published_at = datetime.fromisoformat(published.replace("Z", "+00:00")).astimezone(ZoneInfo("America/Sao_Paulo")) if published else None
                 if not published_at or not cutoff <= published_at <= now:
                     continue
                 title = entry.findtext("atom:title", default="", namespaces=NS)
-                today_entries.append((entry, title, published))
+                recent_entries.append((entry, title, published))
                 if any(term in normalize(title) for term in includes):
                     results.append({
                         "date": published_at.date().isoformat(),
@@ -81,9 +81,9 @@ def main():
                         "url": entry.find("atom:link", NS).attrib["href"],
                         "published": published,
                     })
-            matched = sum(any(term in normalize(title) for term in includes) for _, title, _ in today_entries)
-            print(f"{channel['name']}: {len(today_entries)} vídeo(s) nas últimas 24h; {matched} match(es).")
-            for _, title, _ in today_entries:
+            matched = sum(any(term in normalize(title) for term in includes) for _, title, _ in recent_entries)
+            print(f"{channel['name']}: {len(recent_entries)} vídeo(s) nas últimas 24h; {matched} match(es).")
+            for _, title, _ in recent_entries:
                 marker = "MATCH" if any(term in normalize(title) for term in includes) else "sem match"
                 print(f"  [{marker}] {title}")
         except Exception as error:

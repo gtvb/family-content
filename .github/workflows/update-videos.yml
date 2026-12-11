@@ -1,6 +1,9 @@
 name: Atualizar site de vídeos
 
 on:
+  schedule:
+    - cron: '0 6-8 * * *'
+      timezone: America/Sao_Paulo
   push:
     branches: [main]
   workflow_dispatch:

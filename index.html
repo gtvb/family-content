@@ -14,6 +14,7 @@
     #back { margin: 8px 0 16px; font-weight: 650; }
     #player { width: 100%; aspect-ratio: 16 / 9; border: 0; background: #111; }
     #video-title { margin: 0 0 12px; font-size: 1.25rem; }
+    #watch-youtube { display: inline-block; margin-top: 12px; padding: 9px 13px; border-radius: 8px; background: #b91c1c; color: #fff; text-decoration: none; }
   </style>
 </head>
 <body>
@@ -24,6 +25,7 @@
     <button id="back" type="button">← Voltar</button>
     <h1 id="video-title"></h1>
     <iframe id="player" title="Vídeo do YouTube" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+    <a id="watch-youtube" target="_blank" rel="noopener noreferrer">Assistir no YouTube ↗</a>
   </main>
   <script>
     fetch(new URL('videos.json', document.baseURI)).then(r => { if (!r.ok) throw new Error(); return r.json(); }).then(all => {
@@ -41,13 +43,15 @@
       const videoId = new URL(video.url).searchParams.get('v');
       if (!videoId) return;
       history.pushState({ videoId }, '', `#video-${videoId}`);
-      showVideo(video.title, videoId);
+      showVideo(video.title, videoId, video.url);
     }
-    function showVideo(title, videoId) {
+    function showVideo(title, videoId, videoUrl) {
       document.querySelector('#listing').hidden = true;
       document.querySelector('#viewer').hidden = false;
       document.querySelector('#video-title').textContent = title;
       document.querySelector('#player').src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}`;
+      const watchLink = document.querySelector('#watch-youtube');
+      watchLink.href = videoUrl || `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`;
       window.scrollTo(0, 0);
     }
     function showList() {
@@ -55,7 +59,10 @@
       document.querySelector('#viewer').hidden = true;
       document.querySelector('#listing').hidden = false;
     }
-    document.querySelector('#back').addEventListener('click', () => history.back());
+    document.querySelector('#back').addEventListener('click', () => {
+      history.replaceState(null, '', `${location.pathname}${location.search}`);
+      showList();
+    });
     window.addEventListener('popstate', event => {
       if (event.state?.videoId) showVideo(document.querySelector('#video-title').textContent, event.state.videoId);
       else showList();
