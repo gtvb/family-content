@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vídeos do dia</title>
+  <style>
+    body { max-width: 680px; margin: 40px auto; padding: 0 20px; font: 16px/1.5 system-ui, sans-serif; color: #222; }
+    h1 { margin-bottom: 0; } #date { color: #666; margin-top: 4px; }
+    ul { list-style: none; padding: 0; } li { border-top: 1px solid #ddd; padding: 14px 0; }
+    a { color: #0759a5; font-weight: 650; } small { display: block; color: #666; margin-top: 3px; }
+    #viewer[hidden], #listing[hidden] { display: none; }
+    button { border: 0; background: none; color: #0759a5; padding: 0; font: inherit; cursor: pointer; }
+    #back { margin: 8px 0 16px; font-weight: 650; }
+    #player { width: 100%; aspect-ratio: 16 / 9; border: 0; background: #111; }
+    #video-title { margin: 0 0 12px; font-size: 1.25rem; }
+  </style>
+</head>
+<body>
+  <main id="listing">
+    <h1>Vídeos do dia</h1><p id="date"></p><p id="status">Carregando…</p><ul id="videos"></ul>
+  </main>
+  <main id="viewer" hidden>
+    <button id="back" type="button">← Voltar</button>
+    <h1 id="video-title"></h1>
+    <iframe id="player" title="Vídeo do YouTube" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+  </main>
+  <script>
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    document.querySelector('#date').textContent = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'full', timeZone: 'America/Sao_Paulo' }).format(new Date());
+    fetch(new URL('videos.json', document.baseURI)).then(r => { if (!r.ok) throw new Error(); return r.json(); }).then(all => {
+      const videos = all.filter(v => v.date === today);
+      document.querySelector('#status').textContent = videos.length ? `${videos.length} vídeo(s)` : 'Nenhum vídeo encontrado hoje.';
+      for (const [index, v] of videos.entries()) {
+        const li = document.createElement('li'), a = document.createElement('a'), channel = document.createElement('small');
+        a.href = `#video-${index}`; a.textContent = v.title;
+        a.addEventListener('click', event => { event.preventDefault(); openVideo(v); });
+        channel.textContent = v.channel; li.append(a, channel); document.querySelector('#videos').append(li);
+      }
+    }).catch(() => { document.querySelector('#status').textContent = 'Não consegui carregar os vídeos. Abra pelo GitHub Pages ou por um servidor local.'; });
+
+    function openVideo(video) {
+      const videoId = new URL(video.url).searchParams.get('v');
+      if (!videoId) return;
+      history.pushState({ videoId }, '', `#video-${videoId}`);
+      showVideo(video.title, videoId);
+    }
+    function showVideo(title, videoId) {
+      document.querySelector('#listing').hidden = true;
+      document.querySelector('#viewer').hidden = false;
+      document.querySelector('#video-title').textContent = title;
+      document.querySelector('#player').src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}`;
+      window.scrollTo(0, 0);
+    }
+    function showList() {
+      document.querySelector('#player').src = '';
+      document.querySelector('#viewer').hidden = true;
+      document.querySelector('#listing').hidden = false;
+    }
+    document.querySelector('#back').addEventListener('click', () => history.back());
+    window.addEventListener('popstate', event => {
+      if (event.state?.videoId) showVideo(document.querySelector('#video-title').textContent, event.state.videoId);
+      else showList();
+    });
+  </script>
+</body>
+</html>
