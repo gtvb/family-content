@@ -1,26 +1,21 @@
-# Regras de inclusão/exclusão por canal. Expressões são avaliadas no título.
-# A busca usa os vídeos recentes do feed público de cada canal.
+# Adicione termos em include para filtrar os vídeos.
 
 [[channels]]
 name = "Padre Alex Nogueira"
 url = "https://www.youtube.com/@PadreAlexNogueira"
-include = ["novena"]
-exclude = ["terço", "terco"]
+include = ["Advento com Maria"]
 
 [[channels]]
 name = "Rádio Educadora de Jacarezinho"
 url = "https://www.youtube.com/@RadioEducadoradeJacarezinho"
-include = ["programa da manhã", "programa da manha", "programa manhã", "programa manha"]
-exclude = []
+include = ["Programa Manhã de luz"]
 
 [[channels]]
 name = "Padre Paulo Ricardo"
 url = "https://www.youtube.com/@padrepauloricardo"
-include = ["homilia"]
-exclude = []
+include = ["Homilia Diária"]
 
 [[channels]]
 name = "Padre Emerson Anizi"
 url = "https://www.youtube.com/@PadreEmersonAnizi"
-include = ["palavra do dia"]
-exclude = []
+include = ["Palavra do Dia"]

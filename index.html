@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Vídeos do dia</title>
+  <title>Vídeos recentes</title>
   <style>
     body { max-width: 680px; margin: 40px auto; padding: 0 20px; font: 16px/1.5 system-ui, sans-serif; color: #222; }
     h1 { margin-bottom: 0; } #date { color: #666; margin-top: 4px; }
@@ -18,7 +18,7 @@
 </head>
 <body>
   <main id="listing">
-    <h1>Vídeos do dia</h1><p id="date"></p><p id="status">Carregando…</p><ul id="videos"></ul>
+    <h1>Vídeos recentes</h1><p id="date">Publicados nas últimas 24 horas</p><p id="status">Carregando…</p><ul id="videos"></ul>
   </main>
   <main id="viewer" hidden>
     <button id="back" type="button">← Voltar</button>
@@ -26,11 +26,9 @@
     <iframe id="player" title="Vídeo do YouTube" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
   </main>
   <script>
-    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-    document.querySelector('#date').textContent = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'full', timeZone: 'America/Sao_Paulo' }).format(new Date());
     fetch(new URL('videos.json', document.baseURI)).then(r => { if (!r.ok) throw new Error(); return r.json(); }).then(all => {
-      const videos = all.filter(v => v.date === today);
-      document.querySelector('#status').textContent = videos.length ? `${videos.length} vídeo(s)` : 'Nenhum vídeo encontrado hoje.';
+      const videos = all;
+      document.querySelector('#status').textContent = videos.length ? `${videos.length} vídeo(s)` : 'Nenhum vídeo encontrado nas últimas 24 horas.';
       for (const [index, v] of videos.entries()) {
         const li = document.createElement('li'), a = document.createElement('a'), channel = document.createElement('small');
         a.href = `#video-${index}`; a.textContent = v.title;

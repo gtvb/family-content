@@ -1,10 +1,10 @@
 import json
 import re
-import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
+import unicodedata
 from zoneinfo import ZoneInfo
 
 try:
@@ -22,6 +22,12 @@ def fetch(url):
     request = urllib.request.Request(url, headers=HEADERS)
     with urllib.request.urlopen(request, timeout=30) as response:
         return response.read().decode("utf-8", errors="replace")
+
+
+def normalize(text):
+    text = unicodedata.normalize("NFD", text.casefold())
+    text = "".join(char for char in text if unicodedata.category(char) != "Mn")
+    return " ".join(text.split())
 
 
 def channel_id(url):
@@ -49,28 +55,44 @@ def channel_id(url):
 
 def main():
     config = tomllib.loads((ROOT / "channels.toml").read_text(encoding="utf-8"))
-    today = datetime.now(ZoneInfo("America/Sao_Paulo")).date()
+    now = datetime.now(ZoneInfo("America/Sao_Paulo"))
+    cutoff = now - timedelta(hours=24)
     results = []
+    failures = []
     for channel in config["channels"]:
-        cid = channel_id(channel["url"])
-        xml = fetch(f"https://www.youtube.com/feeds/videos.xml?channel_id={cid}")
-        feed = ET.fromstring(xml)
-        includes = [term.casefold() for term in channel["include"]]
-        excludes = [term.casefold() for term in channel.get("exclude", [])]
-        for entry in feed.findall("atom:entry", NS):
-            published = entry.findtext("atom:published", namespaces=NS)
-            if not published or datetime.fromisoformat(published.replace("Z", "+00:00")).astimezone(ZoneInfo("America/Sao_Paulo")).date() != today:
-                continue
-            title = entry.findtext("atom:title", default="", namespaces=NS)
-            normalized = title.casefold()
-            if any(term in normalized for term in includes) and not any(term in normalized for term in excludes):
-                results.append({
-                    "date": today.isoformat(),
-                    "title": title,
-                    "channel": channel["name"],
-                    "url": entry.find("atom:link", NS).attrib["href"],
-                    "published": published,
-                })
+        try:
+            cid = channel_id(channel["url"])
+            xml = fetch(f"https://www.youtube.com/feeds/videos.xml?channel_id={cid}")
+            feed = ET.fromstring(xml)
+            includes = [normalize(term) for term in channel.get("include", []) if normalize(term)]
+            today_entries = []
+            for entry in feed.findall("atom:entry", NS):
+                published = entry.findtext("atom:published", namespaces=NS)
+                published_at = datetime.fromisoformat(published.replace("Z", "+00:00")).astimezone(ZoneInfo("America/Sao_Paulo")) if published else None
+                if not published_at or not cutoff <= published_at <= now:
+                    continue
+                title = entry.findtext("atom:title", default="", namespaces=NS)
+                today_entries.append((entry, title, published))
+                if any(term in normalize(title) for term in includes):
+                    results.append({
+                        "date": published_at.date().isoformat(),
+                        "title": title,
+                        "channel": channel["name"],
+                        "url": entry.find("atom:link", NS).attrib["href"],
+                        "published": published,
+                    })
+            matched = sum(any(term in normalize(title) for term in includes) for _, title, _ in today_entries)
+            print(f"{channel['name']}: {len(today_entries)} vídeo(s) nas últimas 24h; {matched} match(es).")
+            for _, title, _ in today_entries:
+                marker = "MATCH" if any(term in normalize(title) for term in includes) else "sem match"
+                print(f"  [{marker}] {title}")
+        except Exception as error:
+            message = f"{channel['name']}: {error}"
+            failures.append(message)
+            print(f"ERRO — {message}")
+
+    if failures:
+        raise RuntimeError("Falha ao buscar um ou mais canais; site anterior preservado. Veja os erros acima.")
     results.sort(key=lambda video: video["published"], reverse=True)
     DIST.mkdir(exist_ok=True)
     (DIST / "index.html").write_text((ROOT / "index.html").read_text(encoding="utf-8"), encoding="utf-8")
